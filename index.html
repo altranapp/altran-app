@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Altran Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js"></script>
+</head>
+<body class="bg-slate-900 text-white p-6">
+
+<h1 class="text-3xl mb-4">Altran Dashboard</h1>
+
+<div id="auth">
+<input id="email" placeholder="Email" class="p-2 text-black"><br><br>
+<input id="password" type="password" placeholder="Password" class="p-2 text-black"><br><br>
+<button onclick="signup()" class="bg-green-500 px-4 py-2">Sign Up</button>
+<button onclick="login()" class="bg-blue-500 px-4 py-2">Login</button>
+</div>
+
+<div id="app" class="hidden">
+<p>Balance: $<span id="balance">0</span></p>
+<input id="amount" placeholder="Amount" class="text-black p-2">
+<button onclick="deposit()" class="bg-green-500 px-4 py-2">Deposit</button>
+<button onclick="withdraw()" class="bg-red-500 px-4 py-2">Withdraw</button>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_KEY",
+  authDomain: "YOUR_DOMAIN",
+  projectId: "YOUR_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+const functions = firebase.functions();
+
+function signup(){
+ auth.createUserWithEmailAndPassword(email.value,password.value);
+}
+
+function login(){
+ auth.signInWithEmailAndPassword(email.value,password.value);
+}
+
+auth.onAuthStateChanged(user=>{
+ if(user){
+   authDiv.style.display="none";
+   app.style.display="block";
+   loadUser(user.uid);
+ }else{
+   authDiv.style.display="block";
+   app.style.display="none";
+ }
+});
+
+function loadUser(uid){
+ db.collection("users").doc(uid).onSnapshot(doc=>{
+   if(doc.exists){
+     balance.innerText = doc.data().balance;
+   }
+ });
+}
+
+function deposit(){
+ functions.httpsCallable("requestDeposit")({amount:Number(amount.value)});
+}
+
+function withdraw(){
+ functions.httpsCallable("requestWithdraw")({amount:Number(amount.value)});
+}
+</script>
+
+</body>
+</html>

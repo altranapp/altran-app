@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Admin Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js"></script>
+</head>
+<body class="bg-slate-900 text-white p-6">
+
+<h1 class="text-3xl">Admin Panel</h1>
+
+<div id="login">
+<input id="email" placeholder="Email" class="p-2 text-black">
+<input id="password" type="password" placeholder="Password" class="p-2 text-black">
+<button onclick="login()" class="bg-blue-500 px-4 py-2">Login</button>
+</div>
+
+<div id="panel" class="hidden">
+<div id="users"></div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_KEY",
+  authDomain: "YOUR_DOMAIN",
+  projectId: "YOUR_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+const functions = firebase.functions();
+
+function login(){
+ auth.signInWithEmailAndPassword(email.value,password.value);
+}
+
+auth.onAuthStateChanged(async user=>{
+ if(user){
+   let adminDoc = await db.collection("admins").doc(user.email).get();
+   if(adminDoc.exists){
+     loginDiv.style.display="none";
+     panel.style.display="block";
+     loadUsers();
+   }
+ }
+});
+
+function loadUsers(){
+ db.collection("users").onSnapshot(snapshot=>{
+   users.innerHTML="";
+   snapshot.forEach(doc=>{
+     let d = doc.data();
+     let div = document.createElement("div");
+     div.innerHTML = `
+       <p>${doc.id} - $${d.balance}</p>
+       <input id="amt_${doc.id}" class="text-black">
+       <button onclick="credit('${doc.id}')">Credit</button>
+     `;
+     users.appendChild(div);
+   });
+ });
+}
+
+function credit(uid){
+ let amt = Number(document.getElementById("amt_"+uid).value);
+ functions.httpsCallable("updateBalance")({
+   uid: uid,
+   amount: amt,
+   type: "credit"
+ });
+}
+</script>
+
+</body>
+</html>
